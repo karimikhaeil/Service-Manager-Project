@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Client Requests</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header>
+        <h1 class="logo">SMARTERSERVICE</h1>
+        <nav>
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="business-dashboard.html">Dashboard</a></li>
+                <li><a href="my-services.html">My Services</a></li>
+                <li><a href="billing-business.html">Billing</a></li>
+                <li><a href="#" onclick="logout()">Log Out</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main>
+        <h2>Client Requests</h2>
+        <ul id="requested-services-list"></ul>
+        <p id="request-status"></p>
+    </main>
+    <footer>
+        <p>&copy; 2024 SMARTERSERVICE. All rights reserved.</p>
+    </footer>
+
+    <script>
+
+        function checkLogin() {
+            const user = JSON.parse(localStorage.getItem("user"));
+            if (!user || user.role !== "admin") {
+                window.location.href = "index.html";
+            }
+            return user;
+        }
+
+
+        function logout() {
+            localStorage.removeItem("user");
+            window.location.href = "index.html";
+        }
+
+
+        async function loadClientRequests() {
+            const user = checkLogin();
+            const businessId = user.business_id;
+
+            try {
+                const response = await fetch(`http://localhost:3000/api/requests/${businessId}`);
+                if (!response.ok) throw new Error("Failed to fetch client requests.");
+
+                const requests = await response.json();
+                const requestList = document.getElementById("requested-services-list");
+
+                if (requests.length === 0) {
+                    requestList.innerHTML = "<li>No client requests found.</li>";
+                    return;
+                }
+
+
+                requestList.innerHTML = requests
+                    .map(
+                        request =>
+                            `<li>
+                                Client ID: ${request.sender_business_id} | Price: $${request.price} | Status: ${request.status} | Paid: ${request.paid ? 'Yes' : 'No'}
+                                ${!request.paid ? `
+                                    <button onclick="updateRequestStatus(${request.id}, 'accepted')">Accept</button>
+                                    <button onclick="updateRequestStatus(${request.id}, 'rejected')">Reject</button>
+                                ` : ''}
+                            </li>`
+                    )
+                    .join("");
+            } catch (error) {
+                console.error("Error loading client requests:", error);
+                document.getElementById("request-status").textContent = "Failed to load requests.";
+            }
+        }
+
+
+        async function updateRequestStatus(requestId, status) {
+            const confirmAction = confirm(`Are you sure you want to ${status} this request?`);
+            if (!confirmAction) return;
+
+            try {
+                const response = await fetch(`http://localhost:3000/api/requests/${requestId}/status`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ status }),
+                });
+
+                if (!response.ok) throw new Error("Failed to update request status.");
+
+                const data = await response.json();
+                alert(data.message || "Request status updated successfully!");
+                loadClientRequests();
+            } catch (error) {
+                console.error("Error updating request status:", error);
+                alert("Failed to update request status. Please try again.");
+            }
+        }
+
+
+        document.addEventListener("DOMContentLoaded", loadClientRequests);
+    </script>
+</body>
+
+</html>

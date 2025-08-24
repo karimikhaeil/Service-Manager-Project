@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header>
+        <h1 class="logo">SMARTERSERVICE</h1>
+        <nav>
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="add-services.html">Add Services</a></li>
+                <li><a href="my-services.html">My Services</a></li>
+                <li><a href="view-requests.html">View Requests</a></li>
+                <li><a href="billing-business.html">Billing</a></li>
+                <li><a href="#" onclick="logout()">Log Out</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <h2>Welcome to Your Dashboard</h2>
+        <div id="business-info"></div>
+        <div id="profile-picture-container"></div>
+
+        <div id="edit-business-info">
+            <h3>Edit Your Business Information (Optional)</h3>
+            <form id="edit-info-form">
+                <label for="email">Email (Leave blank to keep current):</label>
+                <input type="email" id="email" name="email">
+
+                <label for="business_id">Business ID (Leave blank to keep current):</label>
+                <input type="text" id="business_id" name="business_id">
+
+                <label for="profile_picture">Profile Picture (Optional):</label>
+                <input type="file" id="profile_picture" name="profile_picture" accept="image/*">
+
+                <button type="submit">Save Changes</button>
+            </form>
+            <p id="update-message"></p>
+        </div>
+    </main>
+    <footer>
+        <p>&copy; 2024 SMARTERSERVICE. All rights reserved.</p>
+    </footer>
+    <script>
+        function checkLogin() {
+            const user = JSON.parse(localStorage.getItem("user"));
+            if (!user) {
+                window.location.href = "index.html";
+            }
+            return user;
+        }
+
+        function logout() {
+            localStorage.removeItem("user");
+            window.location.href = "index.html";
+        }
+
+        function displayBusinessInfo(user) {
+            const businessInfoDiv = document.getElementById("business-info");
+            businessInfoDiv.innerHTML = `
+                <h3>Welcome, Business ID: ${user.business_id}</h3>
+                <p>Email: ${user.email}</p>
+            `;
+        }
+
+        function displayProfilePicture(user) {
+            const profilePictureContainer = document.getElementById("profile-picture-container");
+
+            if (user.profile_picture) {
+                const base64String = btoa(
+                    new Uint8Array(user.profile_picture.data || [])
+                        .reduce((data, byte) => data + String.fromCharCode(byte), '')
+                );
+
+                profilePictureContainer.innerHTML = `
+                    <div>
+                        <h3>Your Profile Picture:</h3>
+                        <img src="data:image/jpeg;base64,${base64String}" alt="Profile Picture" style="max-width: 150px; border-radius: 50%;"/>
+                    </div>
+                `;
+            } else {
+                profilePictureContainer.innerHTML = `
+                    <div>
+                        <h3>No Profile Picture</h3>
+                        <p>You will be able to add one soon...</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function updateBusinessInfo(event) {
+            event.preventDefault();
+
+            const email = document.getElementById("email").value;
+            const business_id = document.getElementById("business_id").value;
+            const profilePicture = document.getElementById("profile_picture").files[0];
+            const user = JSON.parse(localStorage.getItem("user"));
+
+            const formData = new FormData();
+            formData.append("userId", user.id);
+            if (email) formData.append("email", email);
+            if (business_id) formData.append("business_id", business_id);
+            if (profilePicture) formData.append("profile_picture", profilePicture);
+
+            try {
+                const response = await fetch("http://localhost:3000/api/auth/updateBusinessInfo", {
+                    method: "POST",
+                    body: formData,
+                });
+
+                const result = await response.json();
+                const updateMessage = document.getElementById("update-message");
+
+                if (response.ok) {
+                    updateMessage.textContent = result.message;
+                    if (email) user.email = email;
+                    if (business_id) user.business_id = business_id;
+                    if (result.profile_picture) user.profile_picture = result.profile_picture;
+                    localStorage.setItem("user", JSON.stringify(user));
+                    displayBusinessInfo(user);
+                    displayProfilePicture(user);
+                } else {
+                    updateMessage.textContent = result.message;
+                }
+            } catch (error) {
+                console.error("Error updating information:", error);
+                document.getElementById("update-message").textContent =
+                    "Failed to update information. Please try again.";
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const user = checkLogin();
+            displayBusinessInfo(user);
+            displayProfilePicture(user);
+            document.getElementById("edit-info-form").addEventListener("submit", updateBusinessInfo);
+        });
+    </script>
+
+
+
+
+</body>
+
+</html>

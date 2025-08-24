@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Client Login</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header>
+        <h1 class="logo">SMARTERSERVICE</h1>
+        <nav>
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="client-signup.html">Client Sign-Up</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main>
+        <h2>Client Login</h2>
+        <form id="client-login-form">
+            <label for="client-email">Email:</label>
+            <input type="email" id="client-email" required>
+            <label for="client-password">Password:</label>
+            <input type="password" id="client-password" required>
+            <button type="submit">Log In</button>
+        </form>
+        <p id="login-status"></p>
+    </main>
+    <footer>
+        <p>&copy; 2024 SMARTERSERVICE. All rights reserved.</p>
+    </footer>
+    <script>
+        document.getElementById("client-login-form").addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const clientEmail = document.getElementById("client-email").value;
+            const clientPassword = document.getElementById("client-password").value;
+
+            try {
+                const response = await fetch('http://localhost:3000/api/auth/loginClient', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ email: clientEmail, password: clientPassword }),
+                });
+
+                const data = await response.json();
+                console.log(data);
+
+                if (response.ok) {
+                    console.log("good");
+                    localStorage.setItem("user", JSON.stringify(data.user));
+                    document.getElementById("login-status").textContent = "Login successful!";
+                    window.location.href = "client-dashboard.html";
+                } else {
+                    document.getElementById("login-status").textContent = data.message || "Login failed.";
+                }
+            } catch (error) {
+                document.getElementById("login-status").textContent = "Error connecting to the server.";
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Services</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header>
+        <h1 class="logo">SMARTERSERVICE</h1>
+        <nav>
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="business-dashboard.html">Dashboard</a></li>
+                <li><a href="add-services.html">Add Services</a></li>
+                <li><a href="view-requests.html">View Requests</a></li>
+                <li><a href="billing-business.html">Billing</a></li>
+                <li><a href="#" onclick="logout()">Log Out</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <h2>My Services</h2>
+
+        <ul id="services-list"></ul>
+    </main>
+
+
+    <div id="editModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span id="closeModal" class="close">&times;</span>
+            <h3>Edit Service</h3>
+            <form id="editServiceForm">
+                <label for="editServiceName">Service Name:</label>
+                <input type="text" id="editServiceName" required>
+                <label for="editServicePrice">Service Price:</label>
+                <input type="number" id="editServicePrice" step="0.01" required>
+                <button type="submit">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2024 SMARTERSERVICE. All rights reserved.</p>
+    </footer>
+
+    <script>
+        const servicesList = document.getElementById('services-list');
+        const editModal = document.getElementById('editModal');
+        const closeModal = document.getElementById('closeModal');
+        const editServiceForm = document.getElementById('editServiceForm');
+        const editServiceName = document.getElementById('editServiceName');
+        const editServicePrice = document.getElementById('editServicePrice');
+        let currentServiceId;
+
+
+        function checkLogin() {
+            const user = JSON.parse(localStorage.getItem("user"));
+            if (!user) {
+                window.location.href = "index.html";
+            }
+            return user;
+        }
+
+
+        async function loadServices() {
+            const user = checkLogin();
+            const businessId = user.business_id;
+
+            try {
+                const response = await fetch(`http://localhost:3000/api/services/${businessId}`);
+                const services = await response.json();
+
+                servicesList.innerHTML = services.map(service => `
+                    <li>
+                        ${service.service_name} - $${service.service_price}
+                        <button class="myBtn" onclick="openEditModal(${service.id}, '${service.service_name}', ${service.service_price})">Edit</button>
+                        <button  class="redButton" onclick="confirmDelete(${service.id})">Delete</button>
+                    </li>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading services:', error);
+            }
+        }
+
+
+        function openEditModal(id, name, price) {
+            currentServiceId = id;
+            editServiceName.value = name;
+            editServicePrice.value = price;
+            editModal.style.display = 'block';
+        }
+
+
+        closeModal.onclick = () => {
+            editModal.style.display = 'none';
+        };
+
+
+        editServiceForm.onsubmit = async (e) => {
+            e.preventDefault();
+            try {
+                const updatedService = {
+                    service_name: editServiceName.value,
+                    service_price: parseFloat(editServicePrice.value),
+                };
+                const response = await fetch(`http://localhost:3000/api/services/${currentServiceId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updatedService),
+                });
+
+                if (response.ok) {
+                    alert('Service updated successfully!');
+                    editModal.style.display = 'none';
+                    loadServices();
+                } else {
+                    alert('Error updating service.');
+                }
+            } catch (error) {
+                console.error('Error updating service:', error);
+            }
+        };
+
+
+        async function confirmDelete(serviceId) {
+            const confirmDelete = confirm('Are you sure you want to delete this service?');
+            if (confirmDelete) {
+                try {
+                    const response = await fetch(`http://localhost:3000/api/services/${serviceId}`, { method: 'DELETE' });
+
+                    if (response.ok) {
+                        alert('Service deleted successfully!');
+                        loadServices();
+                    } else {
+                        alert('Error deleting service.');
+                    }
+                } catch (error) {
+                    console.error('Error deleting service:', error);
+                }
+            }
+        }
+
+
+        function logout() {
+            localStorage.removeItem("user");
+            window.location.href = "index.html";
+        }
+
+
+        document.addEventListener('DOMContentLoaded', () => {
+            checkLogin();
+            loadServices();
+        });
+    </script>
+
+</body>
+
+</html>

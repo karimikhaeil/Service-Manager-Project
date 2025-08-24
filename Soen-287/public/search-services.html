@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Services</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header>
+        <h1 class="logo">SMARTERSERVICE</h1>
+        <nav>
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="my-requests.html">My Requests</a></li>
+                <li><a href="billing.html">Billing</a></li>
+                <li><a href="#" onclick="logout()">Log Out</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main>
+        <h2>Search and My Requests</h2>
+        <form id="search-form">
+            <label for="business-id">Enter Business ID:</label>
+            <input type="text" id="business-id" placeholder="Business ID">
+
+            <label for="service-name">Or Enter Service Name:</label>
+            <input type="text" id="service-name" placeholder="Service Name">
+
+            <button type="submit">Search</button>
+        </form>
+        <ul id="search-results"></ul>
+    </main>
+
+    <footer>
+        <p>&copy; 2024 SMARTERSERVICE. All rights reserved.</p>
+    </footer>
+
+
+    <script>
+        function checkLogin() {
+            const user = JSON.parse(localStorage.getItem("user"));
+            if (!user) {
+                window.location.href = "index.html";
+            }
+            return user;
+        }
+
+        function logout() {
+            localStorage.removeItem("user");
+            window.location.href = "index.html";
+        }
+
+        async function fetchServicesByBusinessId(businessId) {
+            try {
+                const response = await fetch(`http://localhost:3000/api/services/${businessId}`);
+                if (!response.ok) {
+                    throw new Error("Failed to fetch services.");
+                }
+                return await response.json();
+            } catch (error) {
+                console.error("Error fetching services:", error.message);
+                return [];
+            }
+        }
+
+        async function fetchServicesByName(serviceName) {
+            try {
+                const response = await fetch(`http://localhost:3000/api/services/by-name/${serviceName}`);
+                if (!response.ok) {
+                    throw new Error("Failed to fetch services by name.");
+                }
+                return await response.json();
+            } catch (error) {
+                console.error("Error fetching services by name:", error.message);
+                return [];
+            }
+        }
+
+        async function addRequestedService(senderBusinessId, receiverBusinessId, servicePrice) {
+            try {
+                const response = await fetch('http://localhost:3000/api/requests/addRequest', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sender_business_id: senderBusinessId,
+                        receiver_business_id: receiverBusinessId,
+                        price: servicePrice,
+                        status: 'pending'
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed to add requested service.");
+                }
+
+                const data = await response.json();
+                alert(data.message || "Request sent successfully!");
+            } catch (error) {
+                console.error("Error adding requested service:", error.message);
+                alert("Error sending the request. Please try again later.");
+            }
+        }
+
+        document.getElementById("search-form").addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const user = checkLogin();
+            const senderBusinessId = user.business_id;
+
+            const businessId = document.getElementById("business-id").value.trim();
+            const serviceName = document.getElementById("service-name").value.trim();
+
+            if (!businessId && !serviceName) {
+                alert("Please enter either a Business ID or a Service Name.");
+                return;
+            }
+
+            let services;
+            if (serviceName) {
+                services = await fetchServicesByName(serviceName);
+            } else {
+                services = await fetchServicesByBusinessId(businessId);
+            }
+
+            const resultsList = document.getElementById("search-results");
+            resultsList.innerHTML = services.length
+                ? services
+                    .map(service =>
+                        `<li>
+                        ${service.service_name} - $${service.service_price}
+                        <button class="myBtn" onclick="requestService('${senderBusinessId}', '${service.business_id}', ${service.service_price})">Request</button>
+                    </li>`
+                    )
+                    .join("")
+                : "<li>No services found.</li>";
+        });
+
+        window.requestService = async function (senderBusinessId, receiverBusinessId, servicePrice) {
+            const confirmRequest = confirm(`Request this service for $${servicePrice}?`);
+            if (confirmRequest) {
+                await addRequestedService(senderBusinessId, receiverBusinessId, servicePrice);
+            }
+        };
+
+        document.addEventListener("DOMContentLoaded", checkLogin);
+    </script>
+
+
+</body>
+
+</html>

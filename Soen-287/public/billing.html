@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Client Billing</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header>
+        <h1 class="logo">SMARTERSERVICE</h1>
+        <nav>
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="search-services.html">Search Services</a></li>
+                <li><a href="my-requests.html">My Requests</a></li>
+                <li><a href="#" onclick="logout()">Log Out</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main>
+        <h2>My Billing</h2>
+        <ul id="billing-list"></ul>
+
+    </main>
+    <footer>
+        <p>&copy; 2024 SMARTERSERVICE. All rights reserved.</p>
+    </footer>
+
+    <script>
+
+        function checkLogin() {
+            const user = JSON.parse(localStorage.getItem("user"));
+            if (!user) {
+                window.location.href = "index.html";
+            }
+            return user;
+        }
+
+
+        function logout() {
+            localStorage.removeItem("user");
+            window.location.href = "index.html";
+        }
+
+
+        async function loadPaidRequests() {
+            const user = checkLogin();
+            const businessId = user.business_id;
+
+            try {
+                const response = await fetch(`http://localhost:3000/api/requests/${businessId}`);
+                if (!response.ok) throw new Error("Failed to fetch paid requests.");
+
+                const requests = await response.json();
+                const billingList = document.getElementById("billing-list");
+
+
+                const paidRequests = requests.filter(request => request.paid);
+
+                if (paidRequests.length === 0) {
+                    billingList.innerHTML = "<li>No paid requests found.</li>";
+                    return;
+                }
+
+
+                billingList.innerHTML = paidRequests
+                    .map(
+                        request =>
+                            `<li>
+                                To Business: ${request.receiver_business_id} | Price: $${request.price} | Status: ${request.status} | Paid: Yes | Date: ${new Date(request.request_date).toLocaleDateString()}
+                            </li>`
+                    )
+                    .join("");
+            } catch (error) {
+                console.error("Error loading paid requests:", error);
+                document.getElementById("request-status").textContent = "Failed to load paid requests.";
+            }
+        }
+
+
+        document.addEventListener("DOMContentLoaded", loadPaidRequests);
+    </script>
+</body>
+
+</html>

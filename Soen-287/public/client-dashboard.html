@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Client Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header>
+        <h1 class="logo">SMARTERSERVICE</h1>
+        <nav>
+            <ul>
+                <li><a href="index.html">Home</a></li>
+                <li><a href="my-requests.html">My Requests</a></li>
+                <li><a href="search-services.html">Search Services</a></li>
+                <li><a href="billing.html">Billing</a></li>
+                <li><a href="#" onclick="logout()">Log Out</a></li>
+            </ul>
+        </nav>
+    </header>
+    <main>
+        <h2>Welcome to Your Dashboard</h2>
+        <div id="client-info"></div>
+        <div id="profile-picture-container"></div>
+    </main>
+    <footer>
+        <p>&copy; 2024 SMARTERSERVICE. All rights reserved.</p>
+    </footer>
+
+    <script>
+
+        function checkLogin() {
+            const user = JSON.parse(localStorage.getItem("user"));
+            if (!user) {
+                window.location.href = "index.html";
+            }
+            return user;
+        }
+
+
+        function logout() {
+            localStorage.removeItem("user");
+            window.location.href = "index.html";
+        }
+
+
+        function displayClientInfo(user) {
+            const clientInfoDiv = document.getElementById("client-info");
+            console.log(user);
+            clientInfoDiv.innerHTML = `
+                <h3>Welcome, User ID: ${user.business_id}</h3>
+                <p>Email: ${user.email}</p>
+            `;
+        }
+
+
+        function displayProfilePicture(user) {
+            const profilePictureContainer = document.getElementById("profile-picture-container");
+
+            if (user.profile_picture) {
+
+                const base64String = btoa(
+                    new Uint8Array(user.profile_picture.data)
+                        .reduce((data, byte) => data + String.fromCharCode(byte), '')
+                );
+
+
+                profilePictureContainer.innerHTML = `
+            <div>
+                <h3>Your Profile Picture:</h3>
+                <img src="data:image/jpeg;base64,${base64String}" alt="Profile Picture" style="max-width: 150px; border-radius: 50%;"/>
+            </div>
+        `;
+            } else {
+                profilePictureContainer.innerHTML = `
+            <div>
+                <h3>No Profile Picture</h3>
+                <p>You can upload one in your account settings.</p>
+            </div>
+        `;
+            }
+        }
+
+
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const user = checkLogin();
+            displayClientInfo(user);
+            displayProfilePicture(user);
+        });
+    </script>
+</body>
+
+</html>
